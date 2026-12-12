@@ -1,0 +1,126 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Standalone Validation Blueprint for CarouselProject
+    function isValidCarouselProject(data, userId) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.userId == userId &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 100 &&
+             data.aspectRatio is string &&
+             data.aspectRatio.size() <= 32 &&
+             data.aspectRatio in ['PORTRAIT_4_5', 'SQUARE_1_1', 'STORY_9_16'] &&
+             data.slideCount is int &&
+             data.slideCount >= 2 &&
+             data.slideCount <= 10 &&
+             data.backgroundColorHex is string &&
+             data.backgroundColorHex.size() >= 7 &&
+             data.backgroundColorHex.size() <= 9 &&
+             data.backgroundTexture is string &&
+             data.backgroundTexture.size() <= 32 &&
+             data.backgroundTexture in ['CLEAN', 'PAPER_GRAIN', 'FILM_DUST', 'STUDIO_GRID'] &&
+             data.templateCategory is string &&
+             data.templateCategory.size() <= 32 &&
+             data.templateCategory in ['SEAMLESS', 'EDITORIAL', 'FILM', 'SCRAPBOOK', 'CUSTOM'] &&
+             data.layers is list &&
+             data.layers.size() <= 40 &&
+             (data.layers.size() == 0 || data.layers[0] is map) &&
+             (!('caption' in data) || data.caption == null || (data.caption is string && data.caption.size() <= 2200)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // User-scoped Carousel Projects Subcollection
+    match /users/{userId}/projects/{projectId} {
+      allow get: if isOwner(userId) && isValidId(projectId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       incoming().keys().hasAll([
+                         'userId',
+                         'title',
+                         'aspectRatio',
+                         'slideCount',
+                         'backgroundColorHex',
+                         'backgroundTexture',
+                         'templateCategory',
+                         'layers',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId',
+                         'title',
+                         'aspectRatio',
+                         'slideCount',
+                         'backgroundColorHex',
+                         'backgroundTexture',
+                         'templateCategory',
+                         'layers',
+                         'caption',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       isValidCarouselProject(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       isValidCarouselProject(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Full or partial canvas/studio edit
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title',
+                           'aspectRatio',
+                           'slideCount',
+                           'backgroundColorHex',
+                           'backgroundTexture',
+                           'templateCategory',
+                           'layers',
+                           'caption',
+                           'updatedAt'
+                         ]) ||
+                         // Action: Rename project
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt']) ||
+                         // Action: Update caption
+                         incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(projectId);
+    }
+  }
+}

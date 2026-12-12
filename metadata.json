@@ -1,0 +1,6 @@
+{
+  "name": "Folio",
+  "description": "Minimalist light gallery studio for designing seamless multi-slide Instagram carousels, editorial collages, and Stories with AI copywriting and cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

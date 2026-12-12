@@ -1,0 +1,80 @@
+{
+  "entities": {
+    "CarouselProject": {
+      "title": "CarouselProject",
+      "description": "A multi-slide panoramic carousel project saved to the authenticated user's cloud studio.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID matching request.auth.uid."
+        },
+        "title": {
+          "type": "string",
+          "description": "User-editable project title (1 to 100 characters)."
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["PORTRAIT_4_5", "SQUARE_1_1", "STORY_9_16"],
+          "description": "Target canvas and export aspect ratio."
+        },
+        "slideCount": {
+          "type": "integer",
+          "description": "Number of continuous slides in the panoramic canvas (2 to 10)."
+        },
+        "backgroundColorHex": {
+          "type": "string",
+          "description": "Hex color for the gallery canvas background."
+        },
+        "backgroundTexture": {
+          "type": "string",
+          "enum": ["CLEAN", "PAPER_GRAIN", "FILM_DUST", "STUDIO_GRID"],
+          "description": "Subtle surface texture overlay for the panoramic canvas."
+        },
+        "templateCategory": {
+          "type": "string",
+          "enum": ["SEAMLESS", "EDITORIAL", "FILM", "SCRAPBOOK", "CUSTOM"],
+          "description": "Category tag for the originating template style."
+        },
+        "layers": {
+          "type": "array",
+          "description": "Bounded list (max 40) of native Firestore maps representing panoramic photo, text, and sticker layers."
+        },
+        "caption": {
+          "type": "string",
+          "description": "Optional AI-generated or user-edited social post caption and hashtags (max 2200 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modified timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "aspectRatio",
+        "slideCount",
+        "backgroundColorHex",
+        "backgroundTexture",
+        "templateCategory",
+        "layers",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": {
+        "$ref": "#/entities/CarouselProject"
+      },
+      "description": "User-owned cloud-synced carousel design projects isolated under each user's UID."
+    }
+  }
+}
